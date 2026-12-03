@@ -1,8 +1,12 @@
-from logger import get_logger
 import logging
-import mysql.connector
 import os
+
+import mysql.connector
 from dotenv import load_dotenv
+
+from scraper.listing import Listing
+from scraper.logger import get_logger
+
 
 class Loader:
     def __init__(self, logger: logging.Logger) -> None:
@@ -15,7 +19,7 @@ class Loader:
         }
         self.db_connection = mysql.connector.connect(**db_config)
     
-    def load_data(self, data: list[dict], website: str) -> None:
+    def load_data(self, data: list[Listing], website: str) -> None:
         cursor = self.db_connection.cursor()
 
         if website == "google":

@@ -15,6 +15,7 @@ from playwright.sync_api import sync_playwright as stock_sync_playwright
 from playwright_stealth import Stealth
 
 from scraper.logger import get_logger
+from scraper.listing import Listing
 
 
 class BestBuyScraper:
@@ -95,10 +96,10 @@ class BestBuyScraper:
 
         self.logger.info(f"Scroll finished after {i+1} iterations. Final height: {current_height}")
         
-    def scrape(self) -> list[dict]:
+    def scrape(self) -> list[Listing]:
         """Scrapes product data from page per DOM product card at a time. """
         assert self.page is not None
-        results = []
+        results: list[Listing] = []
         seen_pids = set() # used for deduplication step
         duplicates = 0
         failed = 0
@@ -136,7 +137,7 @@ class BestBuyScraper:
         self.logger.info(f"Scrape Summary:\n\tscraped = {len(results)}, failed = {failed}, duplicates = {duplicates}")
         return results
     
-    def extract_card(self, card: Locator, website_pid: str | None) -> dict:
+    def extract_card(self, card: Locator, website_pid: str | None) -> Listing:
         """Extracts product information from a single card."""
         listing = card.locator('.product-title').inner_text() # gives first card read a higher chance to load
         price_raw = card.locator('[data-testid="price-block-customer-price"]').nth(0).inner_text() 

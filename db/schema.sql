@@ -1,11 +1,11 @@
-# Arbritage Pipeline Schema Architecture v1
+# Arbitrage Pipeline Schema Architecture v1
 
-CREATE DATABASE price_arbritage;
-USE price_arbritage;
+CREATE DATABASE IF NOT EXISTS price_arbitrage;
+USE price_arbitrage;
 	
 CREATE TABLE IF NOT EXISTS sources(
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	name VARCHAR(30) UNIQUE
+	name VARCHAR(100) UNIQUE NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS products(
@@ -17,16 +17,16 @@ CREATE TABLE IF NOT EXISTS products(
 
 CREATE TABLE IF NOT EXISTS product_listings(
 	id INT PRIMARY KEY AUTO_INCREMENT,
-	product_id INT, # NULLS are necessary for data integrity of unmatched listings
+	product_id INT, # NULL until matching runs
 	source_id INT NOT NULL,
 	listing TEXT NOT NULL,
 	brand VARCHAR (60),
-	website_pid VARCHAR(60) UNIQUE,
+	website_pid VARCHAR(60),
 	url VARCHAR(500) UNIQUE,
 	image JSON,
+	UNIQUE KEY uq_source_pid (source_id, website_pid), # dedup within a source
 	FOREIGN KEY (product_id) REFERENCES products(id),
-	FOREIGN KEY (source_id) REFERENCES sources(id),
-	INDEX idx_url (url) # For deduplication on url
+	FOREIGN KEY (source_id) REFERENCES sources(id)
 );
 
 CREATE TABLE IF NOT EXISTS price_scraped(
@@ -37,9 +37,16 @@ CREATE TABLE IF NOT EXISTS price_scraped(
 	FOREIGN KEY (product_listings_id) REFERENCES product_listings(id) ON DELETE CASCADE
 );
 
-
+CREATE TABLE IF NOT EXISTS load_errors(
+	id INT PRIMARY KEY AUTO_INCREMENT,
+	source VARCHAR(100),
+	stage ENUM('validate','insert') NOT NULL,
+	payload JSON NOT NULL,
+	error TEXT NOT NULL,
+	created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, IS_NULLABLE, COLUMN_DEFAULT
 FROM INFORMATION_SCHEMA.COLUMNS
-WHERE TABLE_SCHEMA = 'price_arbritage'
+WHERE TABLE_SCHEMA = 'price_arbitrage'
 ORDER BY TABLE_NAME, ORDINAL_POSITION;
